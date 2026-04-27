@@ -427,3 +427,25 @@ FodyWeavers.xsd
 *.msix
 *.msm
 *.msp
+# Spec Kit / local AI workflow files
+.specify/
+specs/
+.agents/
+.agent/
+.antigravity/
+.codex/
+.cursor/
+.gemini/
+.junie/
+.kimi/
+.kiro-cli/
+.opencode/
+.pi/
+.qwen/
+.roo/
+.shai/
+.tabnine/
+.trae/
+.vibe/
+.windsurf/
+AGENTS.md
