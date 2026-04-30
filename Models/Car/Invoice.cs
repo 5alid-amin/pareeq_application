@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 
 namespace bareeq.Models;
@@ -16,6 +16,8 @@ public partial class Invoice
     public decimal? TotalAmount { get; set; }
 
     public int PaymentMethod { get; set; }
+
+    public string? ReceiptImageUrl { get; set; }
 
     public virtual ICollection<InvoiceItem> InvoiceItems { get; set; } = new List<InvoiceItem>();
 

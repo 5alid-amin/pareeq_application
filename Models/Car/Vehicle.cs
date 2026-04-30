@@ -1,6 +1,7 @@
 ﻿using bareeq.Models.Accountant;
 using bareeq.Models.Car;
 using bareeq.Models.Inventory;
+using bareeq.Models.Managerial;
 using System;
 using System.Collections.Generic;
 
@@ -18,6 +19,8 @@ public partial class Vehicle
 
     public string? Status { get; set; }
 
+    public int? RepresentativeUserId { get; set; }
+
     public virtual ICollection<Employee> Employees { get; set; } = new List<Employee>();
 
     public virtual ICollection<Expense> Expenses { get; set; } = new List<Expense>();
@@ -29,6 +32,8 @@ public partial class Vehicle
     public virtual ICollection<RefillRequest> RefillRequests { get; set; } = new List<RefillRequest>();
 
     public virtual ICollection<RevenueReceipt> RevenueReceipts { get; set; } = new List<RevenueReceipt>();
+
+    public virtual User? RepresentativeUser { get; set; }
 
     public virtual ICollection<VehicleStock> VehicleStocks { get; set; } = new List<VehicleStock>();
 }

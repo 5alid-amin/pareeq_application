@@ -1,6 +1,415 @@
 @bareeq_test_HostAddress = http://localhost:5066
 
-GET {{bareeq_test_HostAddress}}/weatherforecast/
-Accept: application/json
+### Authentication Smoke Checks
 
-###
+@email = representative@bareeq.com
+@password = Password123!
+@role = Representative
+
+### US1: Valid Representative Login
+POST {{bareeq_test_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "{{password}}",
+  "role": "{{role}}"
+}
+
+### US2: Wrong Password
+POST {{bareeq_test_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "WrongPassword!",
+  "role": "{{role}}"
+}
+
+### US2: Wrong Role
+POST {{bareeq_test_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "{{password}}",
+  "role": "Manager"
+}
+
+### US2: Unsupported Role
+POST {{bareeq_test_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "{{password}}",
+  "role": "InvalidRole"
+}
+
+### US2: Missing Fields
+POST {{bareeq_test_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{email}}"
+}
+
+### US3: Manager Login
+POST {{bareeq_test_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "manager@bareeq.com",
+  "password": "Password123!",
+  "role": "Manager"
+}
+
+### US3: Accountant Login
+POST {{bareeq_test_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "accountant@bareeq.com",
+  "password": "Password123!",
+  "role": "Accountant"
+}
+
+### US3: WarehouseManager Login
+POST {{bareeq_test_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "warehouse@bareeq.com",
+  "password": "Password123!",
+  "role": "WarehouseManager"
+}
+
+@representativeToken = paste_token_here
+@managerToken = paste_token_here
+
+### Representative Dashboard (Happy Path)
+GET {{bareeq_test_HostAddress}}/api/representative/dashboard
+Authorization: Bearer {{representativeToken}}
+
+### Representative Dashboard (No Token)
+GET {{bareeq_test_HostAddress}}/api/representative/dashboard
+
+### Representative Dashboard (Wrong Role - Manager)
+GET {{bareeq_test_HostAddress}}/api/representative/dashboard
+Authorization: Bearer {{managerToken}}
+
+### Note on Missing Assignment Scenario
+# To test missing assignment, login with a Representative token whose matching Employee row is absent or has CurrentVehicle null.
+### Representative Dashboard (Missing Assignment)
+@missingAssignmentToken = paste_token_here
+GET {{bareeq_test_HostAddress}}/api/representative/dashboard
+Authorization: Bearer {{missingAssignmentToken}}
+
+
+### Phase 3: Representative Van Inventory
+### US1: View Assigned Van Inventory
+GET {{bareeq_test_HostAddress}}/api/representative/van/inventory
+Authorization: Bearer {{representativeToken}}
+
+### US2: Search Van Inventory by Product Name
+GET {{bareeq_test_HostAddress}}/api/representative/van/inventory?search=milk
+Authorization: Bearer {{representativeToken}}
+
+### US2: Search Van Inventory by Barcode
+GET {{bareeq_test_HostAddress}}/api/representative/van/inventory?search=622300
+Authorization: Bearer {{representativeToken}}
+
+### US2: Search Van Inventory No Match
+GET {{bareeq_test_HostAddress}}/api/representative/van/inventory?search=no-such-product-value
+Authorization: Bearer {{representativeToken}}
+
+### US3: Missing Token
+GET {{bareeq_test_HostAddress}}/api/representative/van/inventory
+
+### US3: Non-Representative Token (Manager)
+GET {{bareeq_test_HostAddress}}/api/representative/van/inventory
+Authorization: Bearer {{managerToken}}
+
+### Phase 4: Representative Sales Invoices
+
+### US1: Create Sales Invoice (Happy Path)
+POST {{bareeq_test_HostAddress}}/api/representative/invoices
+Authorization: Bearer {{representativeToken}}
+Content-Type: application/json
+
+{
+  "paymentMethod": 0,
+  "items": [
+    { "productId": 1, "quantity": 2 },
+    { "productId": 2, "quantity": 1 }
+  ]
+}
+
+### US1: Create Sales Invoice (Empty Items)
+POST {{bareeq_test_HostAddress}}/api/representative/invoices
+Authorization: Bearer {{representativeToken}}
+Content-Type: application/json
+
+{
+  "paymentMethod": 0,
+  "items": []
+}
+
+### US1: Create Sales Invoice (Invalid Quantity)
+POST {{bareeq_test_HostAddress}}/api/representative/invoices
+Authorization: Bearer {{representativeToken}}
+Content-Type: application/json
+
+{
+  "paymentMethod": 0,
+  "items": [
+    { "productId": 1, "quantity": 0 }
+  ]
+}
+
+### US1: Create Sales Invoice (Insufficient Stock)
+POST {{bareeq_test_HostAddress}}/api/representative/invoices
+Authorization: Bearer {{representativeToken}}
+Content-Type: application/json
+
+{
+  "paymentMethod": 0,
+  "items": [
+    { "productId": 1, "quantity": 9999 }
+  ]
+}
+
+### US1: Create Sales Invoice (Missing Proof for VodafoneCash)
+POST {{bareeq_test_HostAddress}}/api/representative/invoices
+Authorization: Bearer {{representativeToken}}
+Content-Type: application/json
+
+{
+  "paymentMethod": 2,
+  "items": [
+    { "productId": 1, "quantity": 1 }
+  ]
+}
+
+### US2: List Invoices (Default)
+GET {{bareeq_test_HostAddress}}/api/representative/invoices?page=1&pageSize=10
+Authorization: Bearer {{representativeToken}}
+
+### US2: List Invoices (Search Cash)
+GET {{bareeq_test_HostAddress}}/api/representative/invoices?search=Cash
+Authorization: Bearer {{representativeToken}}
+
+### US2: List Invoices (Search by ID)
+GET {{bareeq_test_HostAddress}}/api/representative/invoices?search=1
+Authorization: Bearer {{representativeToken}}
+
+### US2: List Invoices (Date Filter)
+GET {{bareeq_test_HostAddress}}/api/representative/invoices?from=2026-04-01&to=2026-04-30
+Authorization: Bearer {{representativeToken}}
+
+### US3: View Invoice Detail (Owned)
+GET {{bareeq_test_HostAddress}}/api/representative/invoices/1
+Authorization: Bearer {{representativeToken}}
+
+### US3: View Invoice Detail (Missing or Not Owned)
+GET {{bareeq_test_HostAddress}}/api/representative/invoices/9999
+Authorization: Bearer {{representativeToken}}
+
+### US4: Edit Owned Invoice (Valid)
+PUT {{bareeq_test_HostAddress}}/api/representative/invoices/1
+Authorization: Bearer {{representativeToken}}
+Content-Type: application/json
+
+{
+  "paymentMethod": 1,
+  "items": [
+    { "invoiceItemId": 1, "quantity": 3 },
+    { "invoiceItemId": 2, "quantity": 1 }
+  ]
+}
+
+### US4: Edit Owned Invoice (Oversell)
+PUT {{bareeq_test_HostAddress}}/api/representative/invoices/1
+Authorization: Bearer {{representativeToken}}
+Content-Type: application/json
+
+{
+  "paymentMethod": 1,
+  "items": [
+    { "invoiceItemId": 1, "quantity": 9999 }
+  ]
+}
+
+### US4: Edit Owned Invoice (Missing Digital Wallet Proof)
+PUT {{bareeq_test_HostAddress}}/api/representative/invoices/1
+Authorization: Bearer {{representativeToken}}
+Content-Type: application/json
+
+{
+  "paymentMethod": 2,
+  "receiptImageUrl": null,
+  "items": [
+    { "invoiceItemId": 1, "quantity": 1 }
+  ]
+}
+
+### US4: Edit Owned Invoice (Add/Remove Item Attempt - Missing ID)
+PUT {{bareeq_test_HostAddress}}/api/representative/invoices/1
+Authorization: Bearer {{representativeToken}}
+Content-Type: application/json
+
+{
+  "paymentMethod": 1,
+  "items": [
+    { "invoiceItemId": 9999, "quantity": 1 }
+  ]
+}
+
+### US4: Delete Owned Invoice
+DELETE {{bareeq_test_HostAddress}}/api/representative/invoices/1
+Authorization: Bearer {{representativeToken}}
+
+### US4: Delete Not-Owned Invoice (Returns Forbidden)
+DELETE {{bareeq_test_HostAddress}}/api/representative/invoices/2
+Authorization: Bearer {{representativeToken}}
+
+### Phase 5: Representative Restock Requests
+
+### US1: Submit Restock Request (Happy Path)
+POST {{bareeq_test_HostAddress}}/api/representative/restock-requests
+Authorization: Bearer {{representativeToken}}
+Content-Type: application/json
+
+{
+  "items": [
+    { "productId": 1, "requestedQuantity": 12, "notes": "Low stock on route" },
+    { "productId": 2, "requestedQuantity": 6, "notes": "Customer demand increased" }
+  ]
+}
+
+### US1: Submit Restock Request (Empty Items)
+POST {{bareeq_test_HostAddress}}/api/representative/restock-requests
+Authorization: Bearer {{representativeToken}}
+Content-Type: application/json
+
+{
+  "items": []
+}
+
+### US1: Submit Restock Request (Non-positive Quantity)
+POST {{bareeq_test_HostAddress}}/api/representative/restock-requests
+Authorization: Bearer {{representativeToken}}
+Content-Type: application/json
+
+{
+  "items": [
+    { "productId": 1, "requestedQuantity": 0 }
+  ]
+}
+
+### US1: Submit Restock Request (Duplicate Product ID)
+POST {{bareeq_test_HostAddress}}/api/representative/restock-requests
+Authorization: Bearer {{representativeToken}}
+Content-Type: application/json
+
+{
+  "items": [
+    { "productId": 1, "requestedQuantity": 4 },
+    { "productId": 1, "requestedQuantity": 5 }
+  ]
+}
+
+### US1: Submit Restock Request (Product Absent from Assigned Van Stock)
+POST {{bareeq_test_HostAddress}}/api/representative/restock-requests
+Authorization: Bearer {{representativeToken}}
+Content-Type: application/json
+
+{
+  "items": [
+    { "productId": 9999, "requestedQuantity": 1 }
+  ]
+}
+
+### US2: List My Restock Requests
+# Expected: returned items include product name, requested quantity, current van quantity, status, Arabic status label, and notes. No unowned rows.
+GET {{bareeq_test_HostAddress}}/api/representative/restock-requests
+Authorization: Bearer {{representativeToken}}
+
+### US3: Edit Pending Restock Request (Owned Pending)
+PUT {{bareeq_test_HostAddress}}/api/representative/restock-requests/1
+Authorization: Bearer {{representativeToken}}
+Content-Type: application/json
+
+{
+  "productId": 1,
+  "requestedQuantity": 20,
+  "notes": "Adjusted after inventory recount"
+}
+
+### US3: Edit Pending Restock Request (Non-positive Quantity)
+PUT {{bareeq_test_HostAddress}}/api/representative/restock-requests/1
+Authorization: Bearer {{representativeToken}}
+Content-Type: application/json
+
+{
+  "productId": 1,
+  "requestedQuantity": 0
+}
+
+### US3: Edit Pending Restock Request (Missing ID)
+# Expected: Returns 404 Not Found
+PUT {{bareeq_test_HostAddress}}/api/representative/restock-requests/9999
+Authorization: Bearer {{representativeToken}}
+Content-Type: application/json
+
+{
+  "productId": 1,
+  "requestedQuantity": 5
+}
+
+@unownedRestockRequestId = replace_with_other_representatives_request_id
+### US3: Edit Pending Restock Request (Unowned ID)
+# Expected: Returns 404 Not Found with no leaked data.
+# Requires: @unownedRestockRequestId must exist but belong to another representative/assigned van.
+PUT {{bareeq_test_HostAddress}}/api/representative/restock-requests/{{unownedRestockRequestId}}
+Authorization: Bearer {{representativeToken}}
+Content-Type: application/json
+
+{
+  "productId": 1,
+  "requestedQuantity": 5
+}
+
+@processedRestockRequestId = replace_with_approved_rejected_or_delivered_request_id
+### US3: Edit Processed Restock Request (Approved / Rejected / Delivered)
+# Expected: Only pending restock requests can be edited.
+# Requires: @processedRestockRequestId must belong to the authenticated representative's assigned van and have Status 1, 2, or 3.
+PUT {{bareeq_test_HostAddress}}/api/representative/restock-requests/{{processedRestockRequestId}}
+Authorization: Bearer {{representativeToken}}
+Content-Type: application/json
+
+{
+  "productId": 1,
+  "requestedQuantity": 10
+}
+
+### US4: Delete Pending Restock Request (Owned Pending)
+DELETE {{bareeq_test_HostAddress}}/api/representative/restock-requests/1
+Authorization: Bearer {{representativeToken}}
+
+### US4: Delete Pending Restock Request (Missing ID)
+# Expected: Returns 404 Not Found
+DELETE {{bareeq_test_HostAddress}}/api/representative/restock-requests/9999
+Authorization: Bearer {{representativeToken}}
+
+### US4: Delete Pending Restock Request (Unowned ID)
+# Expected: Returns 404 Not Found with no leaked data.
+# Requires: @unownedRestockRequestId must exist but belong to another representative/assigned van.
+DELETE {{bareeq_test_HostAddress}}/api/representative/restock-requests/{{unownedRestockRequestId}}
+Authorization: Bearer {{representativeToken}}
+
+### US4: Delete Processed Restock Request (Approved / Rejected / Delivered)
+# Expected: Only pending restock requests can be deleted.
+# Requires: @processedRestockRequestId must belong to the authenticated representative's assigned van and have Status 1, 2, or 3.
+DELETE {{bareeq_test_HostAddress}}/api/representative/restock-requests/{{processedRestockRequestId}}
+Authorization: Bearer {{representativeToken}}

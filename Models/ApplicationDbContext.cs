@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using bareeq.Models.Accountant;
 using bareeq.Models.Car;
@@ -203,6 +203,7 @@ public partial class ApplicationDbContext : DbContext
             entity.Property(e => e.TotalAmount)
                 .HasDefaultValue(0m)
                 .HasColumnType("decimal(18, 2)");
+            entity.Property(e => e.ReceiptImageUrl).HasMaxLength(1000);
             entity.Property(e => e.VehicleId).HasColumnName("VehicleID");
 
             entity.HasOne(d => d.Vehicle).WithMany(p => p.Invoices)
