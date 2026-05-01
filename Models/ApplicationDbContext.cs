@@ -175,7 +175,6 @@ public partial class ApplicationDbContext : DbContext
                 .HasDefaultValueSql("(getdate())")
                 .HasColumnType("datetime");
             entity.Property(e => e.ProductId).HasColumnName("ProductID");
-            entity.Property(e => e.TransactionCode).HasMaxLength(50);
             entity.Property(e => e.TransactionType).HasMaxLength(50);
             entity.Property(e => e.VehicleId).HasColumnName("VehicleID");
 
@@ -376,8 +375,14 @@ public partial class ApplicationDbContext : DbContext
 
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("(getdate())");
             entity.Property(e => e.Email).HasMaxLength(255);
-            entity.Property(e => e.FullName).HasMaxLength(150);
+            entity.Property(e => e.EmployeeId).HasDefaultValueSql("EmployeeId");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
+
+
+            entity.HasOne(u => u.Employee)
+                .WithMany() // أو WithOne() لو الموظف له حساب واحد فقط
+                .HasForeignKey(u => u.EmployeeId)
+                .HasPrincipalKey(e => e.EmployeeId); // الربط بالعمود المسمى EmployeeID في جدول الموظفين
         });
 
         modelBuilder.Entity<Vehicle>(entity =>

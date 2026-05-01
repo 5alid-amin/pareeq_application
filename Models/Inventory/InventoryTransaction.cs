@@ -7,7 +7,7 @@ public partial class InventoryTransaction
 {
     public int TransactionId { get; set; }
 
-    public string TransactionCode { get; set; } = null!;
+    //public string TransactionCode { get; set; } = null!;
 
     public int ProductId { get; set; }
 
