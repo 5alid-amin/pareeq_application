@@ -413,3 +413,48 @@ Authorization: Bearer {{representativeToken}}
 # Requires: @processedRestockRequestId must belong to the authenticated representative's assigned van and have Status 1, 2, or 3.
 DELETE {{bareeq_test_HostAddress}}/api/representative/restock-requests/{{processedRestockRequestId}}
 Authorization: Bearer {{representativeToken}}
+
+### Phase 7: Foundation and Architecture Page Smoke Checks
+
+### US1: Valid Representative Login (Reuse from Authentication Smoke Checks)
+# POST {{bareeq_test_HostAddress}}/api/auth/login
+# Content-Type: application/json
+# {
+#   "email": "{{email}}",
+#   "password": "{{password}}",
+#   "role": "{{role}}"
+# }
+
+### US1/US2/US3: Authenticated Get Foundation and Architecture page content (Happy Path)
+GET {{bareeq_test_HostAddress}}/api/representative/foundation-architecture
+Authorization: Bearer {{representativeToken}}
+
+# Manual Response Checklist:
+# - [ ] Verify 'title' is "Foundation and Architecture"
+# - [ ] Verify 'summary' is a concise Bareeq distribution overview mentioning Representative backend orientation
+# - [ ] Verify 'sourceNote' states that root PLAN.md defines Phases 1-5, has no Phase 7 section, and that Phase 7 is a requested read-only Foundation and Architecture page-only addition derived from PLAN.md context
+# - [ ] Verify 'roles' list exists and contains Manager, Accountant, Warehouse Manager, and Representative entries
+# - [ ] Verify roles have distinct, non-overlapping responsibilities (Manager, Accountant, Warehouse Manager, Representative)
+# - [ ] Verify roles state that Representative data is scoped to the authenticated representative and assigned van
+# - [ ] Verify 'workflowAreas' list exists and contains Dashboard, Van Inventory, Sales Invoices, Restock Requests, and Foundation and Architecture entries
+# - [ ] Verify Foundation and Architecture workflow area is marked read-only (Operational = false)
+# - [ ] Verify 'domainConcepts' list exists and contains Representative, assigned van, van stock, product, invoice, invoice item, restock request, and warehouse stock
+# - [ ] Verify domain concepts are stakeholder-readable and do not expose internal EF entities or persistence/table details as the page contract
+# - [ ] Verify no production credentials, connection strings, JWT signing secrets, or private environment values exist in response
+# - [ ] Verify no operational identifiers like vehicleId, repId, invoiceId, requestId, or stock quantities exist in the response
+# - [ ] Verify 'phaseStatuses' list contains exactly Phases 1 through 5, plus Phase 7
+# - [ ] Verify Phase 7 is labeled "Requested page-only" and described as read-only orientation derived from PLAN.md context and not explicitly defined in PLAN.md
+# - [ ] Verify 'verificationChecks' covers content completeness, authorization, no secrets, and no operational side effects
+
+### US3: Unauthenticated access gets 401 Unauthorized
+GET {{bareeq_test_HostAddress}}/api/representative/foundation-architecture
+
+### US3: Wrong-role token gets 403 Forbidden
+# NOTE: If a non-Representative token (e.g. Manager token) is sent, it should receive 403 Forbidden.
+GET {{bareeq_test_HostAddress}}/api/representative/foundation-architecture
+Authorization: Bearer {{managerToken}}
+
+### US3: No operational side-effects check
+# NOTE: Calling this endpoint does not query or mutate the database. No invoices, van stock, restock requests,
+# users, vehicles, products, Accountant, or Warehouse Manager records are created, edited, approved, rejected, or deleted.
+
