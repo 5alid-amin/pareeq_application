@@ -1,7 +1,8 @@
 ﻿using bareeq.DTOs.Representative;
-using bareeq.Models;
+using bareeq.Data;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using bareeq.Data.Representative;
 
 namespace bareeq.Controllers.Representative
 {
@@ -9,14 +10,14 @@ namespace bareeq.Controllers.Representative
     [ApiController]
     public class SalesRecordController : ControllerBase
     {
-        private readonly ApplicationDbContext _context; // استبدله باسم الـ Context عندك
+        private readonly ApplicationDbContext _context;
 
         public SalesRecordController(ApplicationDbContext context)
         {
             _context = context;
         }
 
-        // 1. ميثود لجلب الأصناف المتاحة في عربة معينة
+      
         [HttpGet("inventory/{vehicleId}")]
         public async Task<ActionResult<IEnumerable<VehicleInventoryDto>>> GetVehicleInventory(int vehicleId)
         {
@@ -27,21 +28,20 @@ namespace bareeq.Controllers.Representative
                     ProductId = vs.ProductId,
                     ProductName = vs.Product.ProductName,
                     CurrentQuantity = vs.CurrentQuantity ?? 0,
-                    UnitPrice = vs.Product.SalePrice ?? 0 // السعر الافتراضي من جدول المنتجات
+                    UnitPrice = vs.Product.SalePrice ?? 0 
                 })
                 .ToListAsync();
 
             return Ok(inventory);
         }
 
-        // 2. ميثود إنشاء الفاتورة وتحديث المخزون
+      
         [HttpPost("create")]
         public async Task<IActionResult> CreateInvoice([FromBody] InvoiceCreateDto dto)
         {
             if (dto.Items == null || !dto.Items.Any())
                 return BadRequest("السلة فارغة.");
 
-            // البحث عن المندوب المرتبط بهذه العربة حالياً
             var representative = await _context.Employees
                 .FirstOrDefaultAsync(e => e.CurrentVehicle == dto.VehicleId);
 
@@ -55,7 +55,7 @@ namespace bareeq.Controllers.Representative
                 var invoice = new Invoice
                 {
                     VehicleId = dto.VehicleId,
-                    RepId = representative.EmployeeId, // تم جلب المعرف بناءً على العربة
+                    RepId = representative.EmployeeId,
                     InvoiceDate = DateTime.Now,
                     PaymentMethod = dto.PaymentMethod,
                     InvoiceItems = new List<InvoiceItem>(),
@@ -66,7 +66,6 @@ namespace bareeq.Controllers.Representative
 
                 foreach (var itemDto in dto.Items)
                 {
-                    // التأكد من وجود المنتج في مخزون العربة
                     var stock = await _context.VehicleStocks
                         .Include(s => s.Product)
                         .FirstOrDefaultAsync(s => s.VehicleId == dto.VehicleId && s.ProductId == itemDto.ProductId);
@@ -76,11 +75,9 @@ namespace bareeq.Controllers.Representative
                         return BadRequest($"الكمية المطلوبة من {stock?.Product?.ProductName ?? "المنتج"} غير متوفرة في العربة.");
                     }
 
-                    // حساب السعر (يفضل جلب السعر من جدول المنتجات الأصلي لضمان الدقة)
                     decimal unitPrice = stock.Product.SalePrice ?? 0;
                     decimal subTotal = unitPrice * itemDto.Quantity;
 
-                    // إضافة الصنف للفاتورة
                     invoice.InvoiceItems.Add(new InvoiceItem
                     {
                         ProductId = itemDto.ProductId,
@@ -89,7 +86,6 @@ namespace bareeq.Controllers.Representative
                         SubTotal = subTotal
                     });
 
-                    // خصم الكمية من مخزون العربة (VehicleStock)
                     stock.CurrentQuantity -= itemDto.Quantity;
 
                     total += subTotal;

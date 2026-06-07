@@ -1,8 +1,9 @@
-﻿using bareeq.Models.Accountant;
+﻿using bareeq.Data.Manager;
+using bareeq.Data.Representative;
 using System;
 using System.Collections.Generic;
 
-namespace bareeq.Models;
+namespace bareeq.Data.Accountant;
 
 public partial class Employee
 {
@@ -31,4 +32,6 @@ public partial class Employee
     public virtual ICollection<Payroll> Payrolls { get; set; } = new List<Payroll>();
 
     public virtual ICollection<RevenueReceipt> RevenueReceipts { get; set; } = new List<RevenueReceipt>();
+
+    public virtual ICollection<User> Users { get; set; } = new List<User>();
 }

@@ -1,10 +1,9 @@
-﻿using bareeq.Models.Accountant;
-using bareeq.Models.Car;
-using bareeq.Models.Inventory;
+﻿using bareeq.Data.Accountant;
+using bareeq.Data.Inventory;
 using System;
 using System.Collections.Generic;
 
-namespace bareeq.Models;
+namespace bareeq.Data.Representative;
 
 public partial class Vehicle
 {

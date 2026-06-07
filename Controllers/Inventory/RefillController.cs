@@ -1,9 +1,9 @@
 ﻿using bareeq.DTOs.Inventory;
-using bareeq.Models;
-using bareeq.Models.Car;
-using bareeq.Models.Inventory;
+using bareeq.Data;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using bareeq.Data.Inventory;
+using bareeq.Data.Representative;
 
 namespace bareeq.Controllers.Inventory
 {
@@ -18,25 +18,21 @@ namespace bareeq.Controllers.Inventory
             _context = context;
         }
 
-        // 1. ميثود الـ Get اللي بتدعم الفلترة (IQueryable)
         [HttpGet]
         public IActionResult GetRequests([FromQuery] int? status, [FromQuery] int? vehicleId, [FromQuery] string? search)
         {
             var query = _context.RefillRequests
                 .Include(r => r.Product)
-                .Include(r => r.Vehicle)
+                .Include(r => r.Vehicle).ThenInclude(r=> r.Employees)
                 .AsQueryable();
 
-            //var currentquantity = _context.VehicleStocks.Where(r => r.VehicleId == query.vehicle.vhecleid).select();
-            // الفلترة بناءً على الحالة
+           
             if (status.HasValue)
                 query = query.Where(r => r.Status == status.Value);
 
-            // الفلترة بناءً على العربية
             if (vehicleId.HasValue)
                 query = query.Where(r => r.VehicleId == vehicleId.Value);
 
-            // البحث بالاسم أو رقم اللوحة
             if (!string.IsNullOrEmpty(search))
             {
                 query = query.Where(r => r.Vehicle.VehicleName.Contains(search) ||
@@ -46,8 +42,8 @@ namespace bareeq.Controllers.Inventory
             var result = query.Select(r => new RefillRequestDto
             {
                 RequestId = r.RequestId,
-                ProductName = r.Product.ProductName, // بافتراض وجود حقل Name في الموديل
-                VehicleName = r.Vehicle.VehicleName,
+                ProductName = r.Product.ProductName,
+                VehicleName = r.Vehicle.VehicleName ,
                 PlateNumber = r.Vehicle.PlateNumber,
                 RequestedQuantity = r.RequestedQuantity,
                 VehicleCurrentQuantity = r.CurrentQuantityInVehicle,
@@ -56,10 +52,9 @@ namespace bareeq.Controllers.Inventory
                 AdminNotes = r.AdminNotes
             });
 
-            return Ok(result); // الـ IQueryable هيتنفذ هنا عند الـ Serialization
+            return Ok(result); 
         }
 
-        // 2. ميثود تحديث الحالة وتنفيذ عمليات المخزن
         [HttpPut("update-status")]
         public async Task<IActionResult> UpdateStatus([FromBody] UpdateRefillStatusDto dto)
         {
@@ -75,11 +70,9 @@ namespace bareeq.Controllers.Inventory
                 using var transaction = await _context.Database.BeginTransactionAsync();
                 try
                 {
-                    // 1. التأكد من وجود رصيد في المخزن الرئيسي
                     if (request.Product.MainStock.CurrentQuantity < request.RequestedQuantity)
                         return BadRequest("الرصيد في المخزن الرئيسي غير كافٍ");
 
-                    // --- أ- تحديث المخزن الرئيسي وتسجيل حركة "صرف" واحدة فقط ---
                     int mainBalanceBefore = request.Product.MainStock.CurrentQuantity ?? 0;
                     request.Product.MainStock.CurrentQuantity -= request.RequestedQuantity;
                     int mainBalanceAfter = request.Product.MainStock.CurrentQuantity ?? 0;
@@ -87,7 +80,7 @@ namespace bareeq.Controllers.Inventory
                     _context.InventoryTransactions.Add(new InventoryTransaction
                     {
                         ProductId = request.ProductId,
-                        VehicleId = request.VehicleId, // سجلنا العربية هنا كمرجع للحركة
+                        VehicleId = request.VehicleId,
                         TransactionType = "صرف",
                         Quantity = request.RequestedQuantity,
                         BalanceBefore = mainBalanceBefore,
@@ -96,7 +89,7 @@ namespace bareeq.Controllers.Inventory
                         Notes = $"صرف لتموين المركبة {request.VehicleId} - طلب رقم {request.RequestId}"
                     });
 
-                    // --- ب- تحديث مخزن العربية (بدون تسجيل حركة في جدول الترانس) ---
+                   
                     var vehicleStock = await _context.VehicleStocks
                         .FirstOrDefaultAsync(vs => vs.VehicleId == request.VehicleId && vs.ProductId == request.ProductId);
 
@@ -115,7 +108,6 @@ namespace bareeq.Controllers.Inventory
                         });
                     }
 
-                    // --- ج- تحديث حالة الطلب ---
                     request.Status = dto.NewStatus;
                     request.AdminNotes = dto.AdminNotes;
 

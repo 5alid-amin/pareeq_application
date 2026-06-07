@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 
-namespace bareeq.Models;
+namespace bareeq.Data.Accountant;
 
 public partial class Loan
 {

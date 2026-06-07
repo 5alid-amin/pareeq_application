@@ -1,6 +1,5 @@
 ﻿using bareeq.DTOs.Manager;
-using bareeq.Models;
-using bareeq.Models.Inventory;
+using bareeq.Data;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -19,22 +18,18 @@ namespace bareeq.Controllers.Manager
         [HttpGet("sales-summary")]
         public async Task<ActionResult> GetSalesSummary(string timeFilter = "week", DateTime? dateFrom = null, DateTime? dateTo = null)
         {
-            // 1. تحديد النطاق الزمني
             DateTime start = dateFrom ?? GetStartDate(timeFilter);
             DateTime end = dateTo ?? DateTime.Now;
 
             try
             {
-                // 2. استعلام الفواتير مع تأمين الحقول التي قد تكون Null
                 var invoicesQuery = _context.Invoices
                     .Where(i => i.InvoiceDate >= start && i.InvoiceDate <= end);
 
-                // حساب إجمالي الإيرادات بأمان
                 var totalRevenue = await invoicesQuery
                     .Select(i => (decimal?)i.TotalAmount)
                     .SumAsync() ?? 0;
 
-                // 3. حساب المصاريف والرواتب والحوافز مع تأمين الـ Null
                 var expenses = await _context.Expenses
                     .Where(e => e.Date >= start && e.Date <= end)
                     .Select(e => (decimal?)e.Amount)
@@ -52,13 +47,12 @@ namespace bareeq.Controllers.Manager
 
                 decimal totalLoss = expenses + bonuses + payrolls;
 
-                // 4. حساب أداء السيارات (تأمين السطر 29 والـ GroupBy)
                 var vanSales = await invoicesQuery
-                    .Where(i => i.VehicleId != null) // تأمين: تجاهل أي فاتورة ليس لها رقم سيارة
+                    .Where(i => i.VehicleId != null)
                     .GroupBy(i => i.VehicleId)
                     .Select(g => new
                     {
-                        // استخدام .Value مع التأكد من وجود قيمة لتجنب SqlNullValueException
+                       
                         VanId = g.Key.ToString(),
                         RepresentativeName = _context.Vehicles
                             .Where(v => v.VehicleId == g.Key)
@@ -71,7 +65,7 @@ namespace bareeq.Controllers.Manager
                     })
                     .ToListAsync();
 
-                // 5. تجهيز بيانات الرسم البياني
+               
                 var chartData = new List<object>
         {
             new {
@@ -82,7 +76,7 @@ namespace bareeq.Controllers.Manager
             }
         };
 
-                // 6. إرجاع النتيجة النهائية
+              
                 return Ok(new
                 {
                     TotalSales = totalRevenue,
@@ -92,7 +86,7 @@ namespace bareeq.Controllers.Manager
             }
             catch (Exception ex)
             {
-                // في حال حدوث خطأ غير متوقع يتم إرجاع تفاصيل الخطأ للتشخيص
+               
                 return StatusCode(500, $"Internal server error: {ex.Message}");
             }
         }

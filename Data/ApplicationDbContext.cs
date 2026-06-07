@@ -1,12 +1,12 @@
 ﻿using System;
 using System.Collections.Generic;
-using bareeq.Models.Accountant;
-using bareeq.Models.Car;
-using bareeq.Models.Inventory;
-using bareeq.Models.Managerial;
+using bareeq.Data.Accountant;
+using bareeq.Data.Inventory;
+using bareeq.Data.Manager;
+using bareeq.Data.Representative;
 using Microsoft.EntityFrameworkCore;
 
-namespace bareeq.Models;
+namespace bareeq.Data;
 
 public partial class ApplicationDbContext : DbContext
 {
@@ -55,15 +55,17 @@ public partial class ApplicationDbContext : DbContext
 
     public virtual DbSet<VehicleStock> VehicleStocks { get; set; }
 
-//    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
-//#warning To protect potentially sensitive information in your connection string, you should move it out of source code. You can avoid scaffolding the connection string by using the Name= syntax to read it from configuration - see https://go.microsoft.com/fwlink/?linkid=2131148. For more guidance on storing connection strings, see https://go.microsoft.com/fwlink/?LinkId=723263.
-//        => optionsBuilder.UseSqlServer("Server=.;Database=bareeq;Trusted_Connection=True;TrustServerCertificate=True");
+    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
+#warning To protect potentially sensitive information in your connection string, you should move it out of source code. You can avoid scaffolding the connection string by using the Name= syntax to read it from configuration - see https://go.microsoft.com/fwlink/?linkid=2131148. For more guidance on storing connection strings, see https://go.microsoft.com/fwlink/?LinkId=723263.
+        => optionsBuilder.UseSqlServer("Server=db52118.Public.databaseasp.net; Database=db52118; User Id=db52118; Password=5m-P%Ry34k#H; Encrypt=False; MultipleActiveResultSets=True;");
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.UseCollation("Arabic_CI_AI");
+
         modelBuilder.Entity<Bonuse>(entity =>
         {
-            entity.HasKey(e => e.BonusId).HasName("PK__Bonuses__8E554708B8D0126A");
+            entity.HasKey(e => e.BonusId).HasName("PK__Bonuses__8E5547082D13DDB4");
 
             entity.ToTable("Bonuses", "Fin");
 
@@ -82,7 +84,7 @@ public partial class ApplicationDbContext : DbContext
 
         modelBuilder.Entity<Category>(entity =>
         {
-            entity.HasKey(e => e.CategoryId).HasName("PK__Categori__19093A2BDA1CC04F");
+            entity.HasKey(e => e.CategoryId).HasName("PK__Categori__19093A2BEE713E55");
 
             entity.ToTable("Categories", "Inv");
 
@@ -92,7 +94,7 @@ public partial class ApplicationDbContext : DbContext
 
         modelBuilder.Entity<Deduction>(entity =>
         {
-            entity.HasKey(e => e.DeductionId).HasName("PK__Deductio__E2604C77468CFF60");
+            entity.HasKey(e => e.DeductionId).HasName("PK__Deductio__E2604C7710819320");
 
             entity.ToTable("Deductions", "Fin");
 
@@ -111,7 +113,7 @@ public partial class ApplicationDbContext : DbContext
 
         modelBuilder.Entity<Employee>(entity =>
         {
-            entity.HasKey(e => e.EmployeeId).HasName("PK__Employee__7AD04FF108CD9AEA");
+            entity.HasKey(e => e.EmployeeId).HasName("PK__Employee__7AD04FF10D24E6FA");
 
             entity.ToTable("Employees", "Fin");
 
@@ -123,16 +125,14 @@ public partial class ApplicationDbContext : DbContext
             entity.Property(e => e.JobTitle).HasMaxLength(100);
             entity.Property(e => e.Phone).HasMaxLength(20);
 
-            entity.HasOne(d => d.CurrentVehicleNavigation)
-     .WithMany(p => p.Employees)
-     .HasForeignKey(d => d.CurrentVehicle)
-     .HasPrincipalKey(p => p.VehicleId) // ضيف ده للتأكيد
-     .HasConstraintName("FK_Employees_Vehicles");
+            entity.HasOne(d => d.CurrentVehicleNavigation).WithMany(p => p.Employees)
+                .HasForeignKey(d => d.CurrentVehicle)
+                .HasConstraintName("FK_Employees_Vehicles");
         });
 
         modelBuilder.Entity<Expense>(entity =>
         {
-            entity.HasKey(e => e.ExpenseId).HasName("PK__Expenses__1445CFF371D1E2E9");
+            entity.HasKey(e => e.ExpenseId).HasName("PK__Expenses__1445CFF3786FBE25");
 
             entity.ToTable("Expenses", "Fin");
 
@@ -156,7 +156,7 @@ public partial class ApplicationDbContext : DbContext
 
         modelBuilder.Entity<ExpenseCategory>(entity =>
         {
-            entity.HasKey(e => e.CategoryId).HasName("PK__ExpenseC__19093A2B9CD96B80");
+            entity.HasKey(e => e.CategoryId).HasName("PK__ExpenseC__19093A2BE5F6125F");
 
             entity.ToTable("ExpenseCategories", "Fin");
 
@@ -166,7 +166,7 @@ public partial class ApplicationDbContext : DbContext
 
         modelBuilder.Entity<InventoryTransaction>(entity =>
         {
-            entity.HasKey(e => e.TransactionId).HasName("PK__Inventor__55433A4B61B723BF");
+            entity.HasKey(e => e.TransactionId).HasName("PK__Inventor__55433A4B9CA92C6E");
 
             entity.ToTable("InventoryTransactions", "Inv");
 
@@ -190,7 +190,7 @@ public partial class ApplicationDbContext : DbContext
 
         modelBuilder.Entity<Invoice>(entity =>
         {
-            entity.HasKey(e => e.InvoiceId).HasName("PK__Invoices__D796AAD5BDB12ABC");
+            entity.HasKey(e => e.InvoiceId).HasName("PK__Invoices__D796AAD5004FF20A");
 
             entity.ToTable("Invoices", "Car");
 
@@ -211,7 +211,7 @@ public partial class ApplicationDbContext : DbContext
 
         modelBuilder.Entity<InvoiceItem>(entity =>
         {
-            entity.HasKey(e => e.InvoiceItemId).HasName("PK__InvoiceI__478FE0FC10F11193");
+            entity.HasKey(e => e.InvoiceItemId).HasName("PK__InvoiceI__478FE0FCBF3D3255");
 
             entity.ToTable("InvoiceItems", "Car");
 
@@ -235,7 +235,7 @@ public partial class ApplicationDbContext : DbContext
 
         modelBuilder.Entity<Loan>(entity =>
         {
-            entity.HasKey(e => e.LoanId).HasName("PK__Loans__4F5AD43724DE3947");
+            entity.HasKey(e => e.LoanId).HasName("PK__Loans__4F5AD4374B2B3D0B");
 
             entity.ToTable("Loans", "Fin");
 
@@ -254,7 +254,7 @@ public partial class ApplicationDbContext : DbContext
 
         modelBuilder.Entity<MainStock>(entity =>
         {
-            entity.HasKey(e => e.ProductId).HasName("PK__MainStoc__B40CC6EDF3FBED26");
+            entity.HasKey(e => e.ProductId).HasName("PK__MainStoc__B40CC6ED2E527959");
 
             entity.ToTable("MainStock", "Inv");
 
@@ -273,13 +273,13 @@ public partial class ApplicationDbContext : DbContext
 
         modelBuilder.Entity<Payroll>(entity =>
         {
-            entity.HasKey(e => e.PayrollId).HasName("PK__Payroll__99DFC69233C34357");
+            entity.HasKey(e => e.PayrollId).HasName("PK__Payroll__99DFC69210D5C833");
 
             entity.ToTable("Payroll", "Fin");
 
             entity.Property(e => e.PayrollId).HasColumnName("PayrollID");
-            entity.Property(e => e.EmployeeId).HasColumnName("EmployeeID");
             entity.Property(e => e.BaseSalary).HasColumnType("decimal(18, 2)");
+            entity.Property(e => e.EmployeeId).HasColumnName("EmployeeID");
             entity.Property(e => e.FinalAmount).HasColumnType("decimal(18, 2)");
             entity.Property(e => e.PaymentDate)
                 .HasDefaultValueSql("(getdate())")
@@ -293,7 +293,7 @@ public partial class ApplicationDbContext : DbContext
 
         modelBuilder.Entity<Product>(entity =>
         {
-            entity.HasKey(e => e.ProductId).HasName("PK__Products__B40CC6EDBEC4815D");
+            entity.HasKey(e => e.ProductId).HasName("PK__Products__B40CC6ED338317B0");
 
             entity.ToTable("Products", "Inv");
 
@@ -317,7 +317,7 @@ public partial class ApplicationDbContext : DbContext
 
         modelBuilder.Entity<RefillRequest>(entity =>
         {
-            entity.HasKey(e => e.RequestId).HasName("PK__RefillRe__33A8519A6D8B310E");
+            entity.HasKey(e => e.RequestId).HasName("PK__RefillRe__33A8519A31BC79BE");
 
             entity.ToTable("RefillRequests", "Car");
 
@@ -343,7 +343,7 @@ public partial class ApplicationDbContext : DbContext
 
         modelBuilder.Entity<RevenueReceipt>(entity =>
         {
-            entity.HasKey(e => e.ReceiptId).HasName("PK__RevenueR__CC08C400A101BC4E");
+            entity.HasKey(e => e.ReceiptId).HasName("PK__RevenueR__CC08C400A1C8F818");
 
             entity.ToTable("RevenueReceipts", "Fin");
 
@@ -367,27 +367,25 @@ public partial class ApplicationDbContext : DbContext
 
         modelBuilder.Entity<User>(entity =>
         {
-            entity.HasKey(e => e.Id).HasName("PK__Users__3214EC070AB03021");
+            entity.HasKey(e => e.Id).HasName("PK__Users__3214EC07F183BEC8");
 
             entity.ToTable("Users", "Auth");
 
-            entity.HasIndex(e => e.Email, "UQ_Users_Email").IsUnique();
+            entity.HasIndex(e => e.Email, "UQ__Users__A9D10534F1C26885").IsUnique();
 
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("(getdate())");
             entity.Property(e => e.Email).HasMaxLength(255);
-            entity.Property(e => e.EmployeeId).HasDefaultValueSql("EmployeeId");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
 
-
-            entity.HasOne(u => u.Employee)
-                .WithMany() // أو WithOne() لو الموظف له حساب واحد فقط
-                .HasForeignKey(u => u.EmployeeId)
-                .HasPrincipalKey(e => e.EmployeeId); // الربط بالعمود المسمى EmployeeID في جدول الموظفين
+            entity.HasOne(d => d.Employee).WithMany(p => p.Users)
+                .HasForeignKey(d => d.EmployeeId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_Users_Employees");
         });
 
         modelBuilder.Entity<Vehicle>(entity =>
         {
-            entity.HasKey(e => e.VehicleId).HasName("PK__Vehicles__476B54B21CBB6A51");
+            entity.HasKey(e => e.VehicleId).HasName("PK__Vehicles__476B54B2F52B71EB");
 
             entity.ToTable("Vehicles", "Car");
 

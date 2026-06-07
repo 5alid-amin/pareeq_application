@@ -1,8 +1,8 @@
-﻿using bareeq.Models.Inventory;
+﻿using bareeq.Data.Representative;
 using System;
 using System.Collections.Generic;
 
-namespace bareeq.Models;
+namespace bareeq.Data.Inventory;
 
 public partial class RefillRequest
 {

@@ -1,4 +1,4 @@
-﻿using bareeq.Models;
+﻿using bareeq.Data;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System;

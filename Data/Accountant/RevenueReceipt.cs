@@ -1,7 +1,8 @@
-﻿using System;
+﻿using bareeq.Data.Representative;
+using System;
 using System.Collections.Generic;
 
-namespace bareeq.Models.Accountant;
+namespace bareeq.Data.Accountant;
 
 public partial class RevenueReceipt
 {

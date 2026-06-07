@@ -1,8 +1,9 @@
 ﻿using bareeq.DTOs.Accountant;
-using bareeq.Models;
+using bareeq.Data;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using bareeq.Data.Accountant;
 
 [ApiController]
 [Route("api/[controller]")]
@@ -38,25 +39,25 @@ public class EmployeesController : ControllerBase
     {
         // بنجيب الموظف ومعاه كل السجلات المرتبطة بيه من الجداول التانية
         var employee = await _context.Employees
-            .Include(e => e.Payrolls)    // جدول الرواتب (المسبب للمشكلة حالياً)
-            .Include(e => e.Bonuses)     // جدول المكافآت
-            .Include(e => e.Deductions)  // جدول الخصومات
-            .Include(e => e.Loans)       // جدول السلف
+            .Include(e => e.Payrolls)   
+            .Include(e => e.Bonuses)    
+            .Include(e => e.Deductions)
+            .Include(e => e.Loans)     
             .FirstOrDefaultAsync(e => e.EmployeeId == id);
 
         if (employee == null) return NotFound(new { message = "الموظف غير موجود" });
 
         try
         {
-            // 1. امسح سجلات الرواتب المرتبطة أولاً
+
             if (employee.Payrolls.Any()) _context.Payrolls.RemoveRange(employee.Payrolls);
 
-            // 2. امسح باقي المتعلقات عشان ميرجعش يديك Error على جدول تاني
+
             if (employee.Bonuses.Any()) _context.Bonuses.RemoveRange(employee.Bonuses);
             if (employee.Deductions.Any()) _context.Deductions.RemoveRange(employee.Deductions);
             if (employee.Loans.Any()) _context.Loans.RemoveRange(employee.Loans);
 
-            // 3. دلوقت تقدر تمسح الموظف بأمان
+
             _context.Employees.Remove(employee);
 
             await _context.SaveChangesAsync();
@@ -121,7 +122,7 @@ public class EmployeesController : ControllerBase
                     .Where(b => b.EmployeeId == id && b.Date.Value.Month == targetMonth && b.Date.Value.Year == targetYear)
                     .Select(b => new FinancialRecordDto
                     {
-                        Id = b.BonusId, // <--- أضف هذا السطر
+                        Id = b.BonusId,
                         Amount = b.Amount,
                         Date = b.Date,
                         Notes = b.Notes
@@ -133,7 +134,7 @@ public class EmployeesController : ControllerBase
                     .Where(d => d.EmployeeId == id && d.Date.Value.Month == targetMonth && d.Date.Value.Year == targetYear)
                     .Select(d => new FinancialRecordDto
                     {
-                        Id = d.DeductionId, // <--- أضف هذا السطر
+                        Id = d.DeductionId,
                         Amount = d.Amount,
                         Date = d.Date,
                         Notes = d.Notes
@@ -145,7 +146,7 @@ public class EmployeesController : ControllerBase
                     .Where(l => l.EmployeeId == id && l.Date.Value.Month == targetMonth && l.Date.Value.Year == targetYear)
                     .Select(l => new FinancialRecordDto
                     {
-                        Id = l.LoanId, // <--- أضف هذا السطر
+                        Id = l.LoanId,
                         Amount = l.Amount,
                         Date = l.Date,
                         Notes = l.Notes
@@ -160,12 +161,12 @@ public class EmployeesController : ControllerBase
                                 p.PaymentDate.Value.Year == targetYear)
                     .Select(p => new FinancialRecordDto
                     {
-                        Id = p.PayrollId,           // التأكد من إرجاع الـ ID عشان التعديل والحذف يشتغلوا
-                        Amount = p.BaseSalary,      // القيمة المالية
-                        Date = p.PaymentDate,       // تاريخ العملية
-                        Notes = "سجل مرتب يدوي"      // ملاحظة ثابتة أو ممكن تجيبها من حقل Notes لو موجود
+                        Id = p.PayrollId,          
+                        Amount = p.BaseSalary,    
+                        Date = p.PaymentDate,     
+                        Notes = "سجل مرتب يدوي"     
                     })
-                    .ToListAsync();                 // تنفيذ الاستعلام وتحويله لقائمة
+                    .ToListAsync();              
                 break;
 
         }
@@ -264,7 +265,7 @@ public class EmployeesController : ControllerBase
     #endregion
 
     #region UpdateMethods
-    // 5. تعديل مكافأة
+
     [HttpPut("bonus/{id}")]
     public async Task<IActionResult> UpdateBonus(int id, [FromBody] FinancialUpdateDto dto)
     {
@@ -272,14 +273,14 @@ public class EmployeesController : ControllerBase
         if (bonus == null) return NotFound();
 
         bonus.Amount = dto.Amount;
-        bonus.Notes = dto.Notes; // تم استخدام Notes
+        bonus.Notes = dto.Notes;
         bonus.Date = dto.Date;
 
         await _context.SaveChangesAsync();
         return Ok(new { message = "تم تحديث المكافأة بنجاح" });
     }
 
-    // 6. تعديل خصم
+
     [HttpPut("deduction/{id}")]
     public async Task<IActionResult> UpdateDeduction(int id, [FromBody] FinancialUpdateDto dto)
     {
@@ -346,7 +347,7 @@ public class EmployeesController : ControllerBase
     [HttpPost("add-bonus")]
     public async Task<IActionResult> AddBonus([FromBody] BonusAddDto dto)
     {
-        // ملاحظة: اسم الكلاس في الموديل عندك Bonuse
+
         var bonus = new Bonuse
         {
             EmployeeId = dto.EmployeeId,
@@ -384,7 +385,7 @@ public class EmployeesController : ControllerBase
     {
         var payrollQuery = _context.Payrolls.AsQueryable();
 
-        // 1. فلترة التاريخ للمدى المطلوب
+
         if (month.HasValue && year.HasValue)
         {
             var startDate = new DateTime(year.Value, month.Value, 1);
@@ -398,17 +399,17 @@ public class EmployeesController : ControllerBase
             EmployeeName = p.Employee != null ? p.Employee.FullName : "Unknown",
             BaseSalary = p.BaseSalary ?? 0,
 
-            // هنا السر: بنجمع كل المكافآت اللي نزلت للموظف ده من يوم ما بدأ
+
             TotalBonuses = _context.Bonuses
                 .Where(b => b.EmployeeId == p.EmployeeId)
                 .Sum(b => (decimal?)b.Amount) ?? 0,
 
-            // مجموع كل الخصومات التاريخية للموظف
+
             TotalDeductions = _context.Deductions
                 .Where(d => d.EmployeeId == p.EmployeeId)
                 .Sum(d => (decimal?)d.Amount) ?? 0,
 
-            // مجموع كل السلف اللي لسه مسددهاش (أو كلها حسب منطقك)
+
             TotalLoans = _context.Loans
                 .Where(l => l.EmployeeId == p.EmployeeId)
                 .Sum(l => (decimal?)l.Amount) ?? 0,
@@ -417,7 +418,7 @@ public class EmployeesController : ControllerBase
         })
         .ToListAsync();
 
-        // 3. تحويل الداتا للـ DTO النهائي وحساب الصافي
+
         var finalResult = report.Select(r => new MonthlyEmployeeReportDto(
             r.EmployeeId,
             r.EmployeeName,
@@ -425,8 +426,8 @@ public class EmployeesController : ControllerBase
             r.TotalBonuses,
             r.TotalDeductions,
             r.TotalLoans,
-            (r.BaseSalary + r.TotalBonuses - r.TotalDeductions - r.TotalLoans), // NetSalary
-            r.PaymentDate.HasValue ? r.PaymentDate.Value.ToString("yyyy-MM-dd") : "N/A" // تحويل التاريخ لـ string
+            (r.BaseSalary + r.TotalBonuses - r.TotalDeductions - r.TotalLoans),
+            r.PaymentDate.HasValue ? r.PaymentDate.Value.ToString("yyyy-MM-dd") : "N/A" 
         )).ToList();
 
         return Ok(finalResult);

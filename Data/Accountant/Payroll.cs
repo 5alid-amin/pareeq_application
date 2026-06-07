@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 
-namespace bareeq.Models;
+namespace bareeq.Data.Accountant;
 
 public partial class Payroll
 {
@@ -9,7 +9,7 @@ public partial class Payroll
 
     public int EmployeeId { get; set; }
 
-    public decimal? FinalAmount { get; set; }
+    public decimal FinalAmount { get; set; }
 
     public DateTime? PaymentDate { get; set; }
 

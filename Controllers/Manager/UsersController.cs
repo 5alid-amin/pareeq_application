@@ -1,14 +1,13 @@
 ﻿using bareeq.DTOs.Manager;
-using bareeq.Models;
-using bareeq.Models.Managerial;
+using bareeq.Data;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using bareeq.Data.Manager;
 
 namespace bareeq.Controllers.Manager
 {
     [Route("api/[controller]")]
     [ApiController]
-    // [Authorize(Roles = "1")] // يفضل تفعيل الحماية للمديرين فقط لاحقاً
     public class UsersController : ControllerBase
     {
         private readonly ApplicationDbContext _context;
@@ -18,16 +17,15 @@ namespace bareeq.Controllers.Manager
             _context = context;
         }
 
-        // 1. جلب كل المستخدمين لعرضهم في الكروت
         [HttpGet]
         public async Task<ActionResult<IEnumerable<UserDisplayDto>>> GetUsers()
         {
             var users = await _context.Users
-                .Include(u => u.Employee) // عشان نجيب الاسم من جدول الموظفين
+                .Include(u => u.Employee)
                 .Select(u => new UserDisplayDto
                 {
                     Id = u.Id,
-                    FullName = u.Employee.FullName, // الربط مع جدول الموظف
+                    FullName = u.Employee.FullName,
                     Email = u.Email,
                     RoleValue = u.Role,
                     RoleName = ((UserRole)u.Role).ToString(),
@@ -41,11 +39,11 @@ namespace bareeq.Controllers.Manager
             return Ok(users);
         }
 
-        // 2. جلب قائمة الموظفين الذين ليس لديهم حسابات (للمودال الخاص بالإافة)
+       
         [HttpGet("available-employees")]
         public async Task<IActionResult> GetAvailableEmployees()
         {
-            // بنجيب الموظفين اللي الـ Id بتاعهم مش موجود في جدول الـ Users
+           
             var existingUserEmployeeIds = await _context.Users.Select(u => u.EmployeeId).ToListAsync();
 
             var employees = await _context.Employees
@@ -56,11 +54,9 @@ namespace bareeq.Controllers.Manager
             return Ok(employees);
         }
 
-        // 3. إضافة مستخدم جديد
         [HttpPost]
         public async Task<IActionResult> CreateUser([FromBody] CreateUserDto dto)
         {
-            // تأكد إن الإيميل مش متكرر
             if (await _context.Users.AnyAsync(u => u.Email == dto.Email))
                 return BadRequest("البريد الإلكتروني مستخدم بالفعل.");
 
@@ -68,10 +64,10 @@ namespace bareeq.Controllers.Manager
             {
                 EmployeeId = dto.EmployeeId,
                 Email = dto.Email,
-                PasswordHash = BCrypt.Net.BCrypt.HashPassword(dto.Password), // تشفير الباسورد
+                PasswordHash = BCrypt.Net.BCrypt.HashPassword(dto.Password), 
                 Role = (int)dto.Role,
                 IsActive = dto.IsActive,
-                AvatarUrl = dto.AvatarUrl,
+                //AvatarUrl = dto.AvatarUrl,
                 CreatedAt = DateTime.Now
             };
 
@@ -81,7 +77,6 @@ namespace bareeq.Controllers.Manager
             return Ok(new { message = "تم إنشاء الحساب بنجاح" });
         }
 
-        // 4. تحديث بيانات مستخدم
         [HttpPut("{id}")]
         public async Task<IActionResult> UpdateUser(int id, [FromBody] UpdateUserDto dto)
         {
@@ -97,7 +92,6 @@ namespace bareeq.Controllers.Manager
             return Ok(new { message = "تم تحديث البيانات بنجاح" });
         }
 
-        // 5. حذف مستخدم
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteUser(int id)
         {

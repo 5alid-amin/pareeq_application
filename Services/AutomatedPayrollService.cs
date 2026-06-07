@@ -1,4 +1,5 @@
-﻿using bareeq.Models;
+﻿using bareeq.Data;
+using bareeq.Data.Accountant;
 using Microsoft.EntityFrameworkCore;
 
 public class AutomatedPayrollService : BackgroundService

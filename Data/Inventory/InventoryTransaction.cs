@@ -1,13 +1,12 @@
-﻿using System;
+﻿using bareeq.Data.Representative;
+using System;
 using System.Collections.Generic;
 
-namespace bareeq.Models.Inventory;
+namespace bareeq.Data.Inventory;
 
 public partial class InventoryTransaction
 {
     public int TransactionId { get; set; }
-
-    //public string TransactionCode { get; set; } = null!;
 
     public int ProductId { get; set; }
 

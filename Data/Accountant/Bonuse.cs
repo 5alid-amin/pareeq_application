@@ -1,11 +1,11 @@
 ﻿using System;
 using System.Collections.Generic;
 
-namespace bareeq.Models;
+namespace bareeq.Data.Accountant;
 
-public partial class Deduction
+public partial class Bonuse
 {
-    public int DeductionId { get; set; }
+    public int BonusId { get; set; }
 
     public int EmployeeId { get; set; }
 

@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 
-namespace bareeq.Models.Inventory;
+namespace bareeq.Data.Inventory;
 
 public partial class MainStock
 {

@@ -1,5 +1,5 @@
 ﻿using bareeq.DTOs.Representative;
-using bareeq.Models;
+using bareeq.Data;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System;
@@ -17,7 +17,6 @@ namespace bareeq.Controllers.Representative
             _context = context;
         }
 
-        // 1. جلب ملخص المبيعات وقائمة الفواتير لعربة معينة
         [HttpGet("vehicle/{vehicleId}")]
         public async Task<IActionResult> GetVehicleSales(int vehicleId, [FromQuery] string? searchTerm, [FromQuery] DateTime? date)
         {
@@ -26,7 +25,6 @@ namespace bareeq.Controllers.Representative
                 .Include(i => i.InvoiceItems)
                 .AsQueryable();
 
-            // الفلترة والبحث
             if (!string.IsNullOrEmpty(searchTerm))
                 query = query.Where(i => i.InvoiceId.ToString().Contains(searchTerm));
 
@@ -35,7 +33,6 @@ namespace bareeq.Controllers.Representative
 
             var invoices = await query.OrderByDescending(i => i.InvoiceDate).ToListAsync();
 
-            // بناء الرد
             var response = new SalesHistoryResponseDto
             {
                 Summary = new SalesSummaryDto
@@ -56,7 +53,6 @@ namespace bareeq.Controllers.Representative
             return Ok(response);
         }
 
-        // 2. ميثود التفاصيل (عند الضغط على العين)
         [HttpGet("{id}/vehicle/{vehicleId}")]
         public async Task<IActionResult> GetInvoiceDetails(int id, int vehicleId)
         {
@@ -75,7 +71,7 @@ namespace bareeq.Controllers.Representative
             {
                 InvoiceId = invoice.InvoiceId,
                 VehicleName = invoice.Vehicle?.VehicleName ?? "N/A",
-                RepresentativeName = representative.FullName, // هنا ممكن تربط بموديل الموظفين لو متاح
+                RepresentativeName = representative.FullName,
                 InvoiceDate = invoice.InvoiceDate,
                 PaymentMethod = MapPaymentMethod(invoice.PaymentMethod),
                 TotalAmount = invoice.TotalAmount,
@@ -92,7 +88,6 @@ namespace bareeq.Controllers.Representative
             return Ok(details);
         }
 
-        // 3. تعديل فاتورة وتحديث مخزون السيارة
         [HttpPut("{id}/vehicle/{vehicleId}")]
         public async Task<IActionResult> UpdateInvoice(int id, int vehicleId, [FromBody] UpdateInvoiceDto dto)
         {
@@ -140,7 +135,6 @@ namespace bareeq.Controllers.Representative
             }
         }
 
-        // 4. حذف فاتورة ورد الكميات للمخزون
         [HttpDelete("{id}/vehicle/{vehicleId}")]
         public async Task<IActionResult> DeleteInvoice(int id, int vehicleId)
         {
@@ -174,7 +168,6 @@ namespace bareeq.Controllers.Representative
             }
         }
 
-        // Helper Mapping لمطابقة طلبك
         private string MapPaymentMethod(int? methodId)
         {
             return methodId switch

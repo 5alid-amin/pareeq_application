@@ -1,5 +1,5 @@
 ﻿using bareeq.DTOs.Accountant;
-using bareeq.Models;
+using bareeq.Data;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion.Internal;
@@ -208,12 +208,12 @@ namespace Bareeq.Controllers
             var reportData = await query.ToListAsync();
 
             var finalResult = reportData.Select(p => {
-                // حسابات الشهر الحالي للموظف
+
                 var mBonuses = _context.Bonuses.Where(b => b.EmployeeId == p.EmployeeId && b.Date.Value.Month == month && b.Date.Value.Year == year).Sum(b => (decimal?)b.Amount) ?? 0;
                 var mDeductions = _context.Deductions.Where(d => d.EmployeeId == p.EmployeeId && d.Date.Value.Month == month && d.Date.Value.Year == year).Sum(d => (decimal?)d.Amount) ?? 0;
                 var mLoans = _context.Loans.Where(l => l.EmployeeId == p.EmployeeId && l.Date.Value.Month == month && l.Date.Value.Year == year).Sum(l => (decimal?)l.Amount) ?? 0;
 
-                // الصافي = (الأساسي + المكافآت) - (الخصومات + السلف)
+
                 var calculatedNet = (p.BaseSalary ?? 0) + mBonuses - mDeductions - mLoans;
 
                 return new MonthlyEmployeeReportDto(
@@ -228,7 +228,7 @@ namespace Bareeq.Controllers
                 );
             }).ToList();
 
-            // التعديل الجوهري: نجمع الصافي الفعلي لكل الموظفين المعروضين
+            
             var totalNetSum = finalResult.Sum(x => x.NetSalary);
 
             return Ok(new
@@ -238,7 +238,7 @@ namespace Bareeq.Controllers
             });
         }
 
-        // 3. تفاصيل المكافآت (التاب الثاني)
+        
         [HttpGet("details/bonuses")]
         public async Task<IActionResult> GetBonuses(int? month, int? year, string? search)
         {
@@ -256,7 +256,7 @@ namespace Bareeq.Controllers
             return Ok(new { items, total });
         }
 
-        // 4. تفاصيل الخصومات (التاب الثالث)
+     
         [HttpGet("details/deductions")]
         public async Task<IActionResult> GetDeductions(int? month, int? year, string? search)
         {
@@ -274,7 +274,7 @@ namespace Bareeq.Controllers
             return Ok(new { items, total });
         }
 
-        // 5. تفاصيل السلف (التاب الرابع)
+       
         [HttpGet("details/loans")]
         public async Task<IActionResult> GetLoans(int? month, int? year, string? search)
         {

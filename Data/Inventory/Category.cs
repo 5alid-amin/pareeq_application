@@ -1,13 +1,13 @@
 ﻿using System;
 using System.Collections.Generic;
 
-namespace bareeq.Models;
+namespace bareeq.Data.Inventory;
 
-public partial class ExpenseCategory
+public partial class Category
 {
     public int CategoryId { get; set; }
 
     public string CategoryName { get; set; } = null!;
 
-    public virtual ICollection<Expense> Expenses { get; set; } = new List<Expense>();
+    public virtual ICollection<Product> Products { get; set; } = new List<Product>();
 }

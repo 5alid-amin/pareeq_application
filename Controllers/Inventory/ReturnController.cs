@@ -1,8 +1,8 @@
 ﻿using bareeq.DTOs.Inventory;
-using bareeq.Models;
-using bareeq.Models.Inventory;
+using bareeq.Data;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using bareeq.Data.Inventory;
 
 namespace bareeq.Controllers.Inventory
 {
@@ -17,7 +17,7 @@ namespace bareeq.Controllers.Inventory
             _context = context;
         }
 
-        // 1. ميثود جلب السيارات
+      
         [HttpGet("vehicles")]
         public async Task<IActionResult> GetVehicles()
         {
@@ -38,11 +38,11 @@ namespace bareeq.Controllers.Inventory
         public async Task<IActionResult> GetAvailableProductsInVehicle(int vehicleId)
         {
             var availableProducts = await _context.VehicleStocks
-                .Where(vs => vs.VehicleId == vehicleId && vs.CurrentQuantity > 0) // فلترة بالسيارة والكمية المتاحة
+                .Where(vs => vs.VehicleId == vehicleId && vs.CurrentQuantity > 0) 
                 .Select(vs => new VehicleProductDto
                 {
                     ProductId = vs.ProductId,
-                    ProductName = vs.Product.ProductName, // الوصول لاسم المنتج من الـ Navigation Property
+                    ProductName = vs.Product.ProductName,
                     CurrentQuantity = vs.CurrentQuantity
                 })
                 .ToListAsync();
@@ -55,7 +55,6 @@ namespace bareeq.Controllers.Inventory
             return Ok(availableProducts);
         }
 
-        // 2. ميثود تأكيد المرتجع (Logic الام)
         [HttpPost("confirm")]
         public async Task<IActionResult> ConfirmReturn([FromBody] ReturnRequestDto request)
         {
@@ -65,7 +64,6 @@ namespace bareeq.Controllers.Inventory
             {
                 foreach (var item in request.Items)
                 {
-                    // أ. تحديث مخزن العربية (ينقص في كل الحالات)
                     var vehicleStock = await _context.VehicleStocks
                         .FirstOrDefaultAsync(vs => vs.VehicleId == request.VehicleId && vs.ProductId == item.ProductId);
 
@@ -74,7 +72,6 @@ namespace bareeq.Controllers.Inventory
 
                     vehicleStock.CurrentQuantity -= item.Quantity;
 
-                    // ب. تحديث المخزن الرئيسي (يزيد فقط لو مش تالف أو منتهي الصلاحية)
                     bool isLoss = item.Reason == "تالف" || item.Reason == "منتهي الصلاحية";
                     var mainStock = await _context.MainStocks
                         .FirstOrDefaultAsync(ms => ms.ProductId == item.ProductId);
@@ -92,7 +89,6 @@ namespace bareeq.Controllers.Inventory
 
                     int balanceAfter = mainStock?.CurrentQuantity ?? balanceBefore;
 
-                    // ج. تسجيل الحركة في جداول الـ Transactions
                     var invTransaction = new InventoryTransaction
                     {
                         ProductId = item.ProductId,

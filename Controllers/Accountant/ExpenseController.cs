@@ -1,4 +1,5 @@
-﻿using bareeq.Models;
+﻿using bareeq.Data;
+using bareeq.Data.Accountant;
 using bareeq_test.DTOs.YourProject.DTOs;
 using bareeq_test.DTOs.YourProject.DTOs.bareeq_test.DTOs;
 using Microsoft.AspNetCore.Mvc;
@@ -147,7 +148,8 @@ namespace bareeq_test.Controllers.Accountant
                 .ToListAsync();
 
             var vehicles = await _context.Vehicles
-                .Select(v => new { v.VehicleId, v.PlateNumber })
+                 .Where(ahmed => ahmed.Status == "نشطة")
+                .Select(v => new { v.VehicleId, v.VehicleName })
                 .ToListAsync();
 
             return Ok(new { employees, vehicles });

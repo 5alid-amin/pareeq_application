@@ -1,10 +1,10 @@
 ﻿using bareeq.DTOs.Inventory;
-using bareeq.Models;
-using bareeq.Models.Car;
-using bareeq.Models.Inventory;
+using bareeq.Data;
+using bareeq.Data.Inventory;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
+using bareeq.Data.Representative;
 
 namespace bareeq.Controllers.Inventory
 {
@@ -19,14 +19,14 @@ namespace bareeq.Controllers.Inventory
             _context = context;
         }
 
-        // 1. جلب ملخص السيارات للداشبورد الرئيسية
+     
         [HttpGet("vehicles-summary")]
         public async Task<ActionResult<IEnumerable<VehicleSummaryDTO>>> GetVehiclesSummary()
         {
             var vehicles = await _context.Vehicles
                 .Include(v => v.VehicleStocks)
                     .ThenInclude(vs => vs.Product)
-                .Include(v => v.Employees) // لازم نعمل إنكلود للموظفين
+                .Include(v => v.Employees) 
                 .Select(v => new VehicleSummaryDTO
                 {
                     VehicleId = v.VehicleId,
@@ -34,7 +34,7 @@ namespace bareeq.Controllers.Inventory
                     PlateNumber = v.PlateNumber,
                     Status = v.Status,
 
-                    // التعديل هنا: بنشوف أول موظف مرتبطة بيه السيارة دي
+                   
                     DriverName = v.Employees.Any()
                                  ? v.Employees.FirstOrDefault().FullName
                                  : "في انتظار تعيين سائق",
@@ -52,7 +52,7 @@ namespace bareeq.Controllers.Inventory
         [HttpGet("vehicle-inventory/{vehicleId}")]
         public async Task<ActionResult<VehicleStockPageDTO>> GetVehicleInventory(int vehicleId)
         {
-            // 1. جلب بيانات المخزون للسيارة مع بيانات المنتجات
+           
             var stockItems = await _context.VehicleStocks
                 .Where(vs => vs.VehicleId == vehicleId)
                 .Include(vs => vs.Product)
@@ -60,7 +60,7 @@ namespace bareeq.Controllers.Inventory
 
             if (stockItems == null) return NotFound("لا يوجد مخزون لهذه السيارة");
 
-            // 2. تحويل البيانات للـ DTO وحساب الملخص
+         
             var response = new VehicleStockPageDTO
             {
                 TotalItems = stockItems.Count,
@@ -83,7 +83,7 @@ namespace bareeq.Controllers.Inventory
 
             return Ok(response);
         }
-        // 2. جلب المنتجات المتاحة في المخزن الرئيسي (لعملية التحميل)
+  
         [HttpGet("available-products")]
         public async Task<ActionResult<IEnumerable<ProductForLoadDTO>>> GetAvailableProducts()
         {
@@ -100,7 +100,7 @@ namespace bareeq.Controllers.Inventory
             return Ok(products);
         }
 
-        // 3. العملية الكبرى: تحميل سيارة بالبضاعة (Transaction)
+     
         [HttpPost("load-vehicle")]
         public async Task<IActionResult> LoadVehicle([FromBody] LoadRequestDTO request)
         {
@@ -112,7 +112,7 @@ namespace bareeq.Controllers.Inventory
             {
                 foreach (var item in request.Items)
                 {
-                    // 1. جلب بيانات الصنف مع المخزن الرئيسي
+                    
                     var productInfo = await _context.Products
                         .Include(p => p.MainStock)
                         .FirstOrDefaultAsync(p => p.ProductId == item.ProductId);
@@ -122,12 +122,12 @@ namespace bareeq.Controllers.Inventory
                         return BadRequest($"الكمية المطلوبة للصنف {item.ProductId} غير متاحة");
                     }
 
-                    // 2. تحديث المخزن الرئيسي
+
                     int balanceBeforeMain = productInfo.MainStock.CurrentQuantity ?? 0;
                     productInfo.MainStock.CurrentQuantity -= item.Quantity;
                     int balanceAfterMain = productInfo.MainStock.CurrentQuantity ?? 0;
 
-                    // 3. تحديث مخزن السيارة (VehicleStock)
+
                     var vehicleStock = await _context.VehicleStocks
                         .FirstOrDefaultAsync(vs => vs.VehicleId == request.VehicleId && vs.ProductId == item.ProductId);
 
@@ -148,7 +148,7 @@ namespace bareeq.Controllers.Inventory
                         vehicleStock.ProductStatus = vehicleStock.CurrentQuantity >= (productInfo.MinThresholdVehicle ?? 0) ? "جيد" : "منخفض";
                     }
 
-                    // 4. تسجيل حركة المخزن (صرف) - الجزء الجديد
+
                     var invTransaction = new InventoryTransaction
                     {
                         ProductId = item.ProductId,

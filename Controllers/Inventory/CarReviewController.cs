@@ -1,9 +1,9 @@
 ﻿using bareeq.DTOs.Inventory;
-using bareeq.Models;
-using bareeq.Models.Car;
-using bareeq.Models.Inventory;
+using bareeq.Data;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using bareeq.Data.Representative;
+using bareeq.Data.Inventory;
 
 namespace bareeq.Controllers.Inventory
 {
@@ -73,18 +73,18 @@ namespace bareeq.Controllers.Inventory
         [HttpGet("deficits/{vehicleId}")]
         public async Task<IActionResult> GetDeficits(int vehicleId)
         {
-            // اللوجيك المعدل: الربط المباشر (Inner Join) عشان نجيب بضاعة العربية دي بس
+            
             var deficitQuery = from vs in _context.VehicleStocks
-                               where vs.VehicleId == vehicleId // فلتر العربية أولاً
+                               where vs.VehicleId == vehicleId
 
-                               // نربط مع المنتجات عشان نجيب الحد الأدنى والاسم
+                             
                                join p in _context.Products on vs.ProductId equals p.ProductId
 
-                               // نربط مع المخزن الرئيسي (Left Join هنا عادي عشان نعرف المتاح)
+                               
                                join ms in _context.MainStocks on vs.ProductId equals ms.ProductId into mainGroup
                                from mStock in mainGroup.DefaultIfEmpty()
 
-                                   // الشرط: هات اللي "ناقص" فعلاً في العربية دي مقارنة بحدها الأدنى
+                                  
                                where (vs.CurrentQuantity ?? 0) < (p.MinThresholdVehicle ?? 0)
 
                                select new DeficitItemDto
@@ -110,7 +110,7 @@ namespace bareeq.Controllers.Inventory
 
             try
             {
-                // 1. التحقق من المخزن الرئيسي
+                
                 var mainStock = await _context.MainStocks
                     .FirstOrDefaultAsync(ms => ms.ProductId == request.ProductId);
 
@@ -119,10 +119,10 @@ namespace bareeq.Controllers.Inventory
                     return BadRequest("الكمية غير كافية في المخزن الرئيسي");
                 }
 
-                // 2. تحديث المخزن الرئيسي (خصم)
+              
                 mainStock.CurrentQuantity -= request.QuantityToLoad;
 
-                // 3. تحديث مخزن العربية (إضافة أو إنشاء)
+               
                 var vehicleStock = await _context.VehicleStocks
                     .FirstOrDefaultAsync(vs => vs.VehicleId == request.VehicleId && vs.ProductId == request.ProductId);
 
@@ -140,7 +140,7 @@ namespace bareeq.Controllers.Inventory
                     });
                 }
 
-                // 4. تسجيل حركة المخزن (Audit Log)
+              
                 _context.InventoryTransactions.Add(new InventoryTransaction
                 {
                     ProductId = request.ProductId,

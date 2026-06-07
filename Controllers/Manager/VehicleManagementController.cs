@@ -1,11 +1,10 @@
 ﻿using Azure.Core;
 using bareeq.DTOs.Inventory;
 using bareeq.DTOs.Manager;
-using bareeq.Models;
-using bareeq.Models.Car;
-using bareeq.Models.Inventory;
+using bareeq.Data;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using bareeq.Data.Representative;
 
 namespace YourProject.Controllers
 {
@@ -23,12 +22,10 @@ namespace YourProject.Controllers
         [HttpGet]
         public async Task<ActionResult<VehicleListResponseDto>> GetAll([FromQuery] string? status)
         {
-            // 1. نبدأ بـ IQueryable عشان نجهز الاستعلام بدون تنفيذه فوراً
             IQueryable<Vehicle> query = _context.Vehicles.Include(v => v.Employees);
 
-            // 2. حساب الإحصائيات من الداتابيز مباشرة (قبل الفلترة)
             var stats = await _context.Vehicles
-                .GroupBy(v => 1) // تجميع وهمي لحساب الكل في خطوة واحدة
+                .GroupBy(v => 1) 
                 .Select(g => new
                 {
                     Total = g.Count(),
@@ -37,13 +34,11 @@ namespace YourProject.Controllers
                 })
                 .FirstOrDefaultAsync();
 
-            // 3. تطبيق الفلترة لو المستخدم طلب حالة معينة
             if (!string.IsNullOrEmpty(status) && status != "الكل")
             {
                 query = query.Where(v => v.Status == status);
             }
 
-            // 4. تنفيذ الاستعلام وتحويله لـ DTO
             var vehiclesList = await query
                 .Select(v => new VehicleSummaryDto
                 {
@@ -52,9 +47,9 @@ namespace YourProject.Controllers
                     PlateNumber = v.PlateNumber,
                     Model = v.Model,
                     Status = v.Status,
-                    // بناءً على الموديل في الصورة image_387de5.png، بنجيب بيانات الموظفين المرتبطين
+                   
                     RepresentativeName = v.Employees
-                    .Where(e => e.JobTitle == "مندوب") // فلترة بناءً على العمود الجديد
+                    .Where(e => e.JobTitle == "مندوب")
                     .Select(e => e.FullName)
                     .FirstOrDefault() ?? "غير معين",
 
@@ -65,7 +60,7 @@ namespace YourProject.Controllers
                 })
                 .ToListAsync();
 
-            // 5. تجميع الرد النهائي
+      
             var response = new VehicleListResponseDto
             {
                 Vehicles = vehiclesList,
@@ -77,7 +72,7 @@ namespace YourProject.Controllers
             return Ok(response);
         }
 
-        // 2. جلب تفاصيل عربية واحدة (للمودال)
+
         [HttpGet("{id}")]
         public async Task<ActionResult<VehicleDetailsDto>> GetById(int id)
         {
@@ -101,7 +96,6 @@ namespace YourProject.Controllers
             return Ok(dto);
         }
 
-        //// 3. إضافة مركبة جديدة
         //[HttpPost]
         //public async Task<ActionResult> Create(SaveVehicleDto dto)
         //{
@@ -124,11 +118,9 @@ namespace YourProject.Controllers
         [HttpPost]
         public async Task<ActionResult> Create(SaveVehicleDto dto)
         {
-            // 1. نبدأ Transaction عشان نضمن إن كل العمليات تتم بنجاح مع بعض
             using var transaction = await _context.Database.BeginTransactionAsync();
             try
             {
-                // 2. إنشاء كائن المركبة الجديد وحفظه مبدئياً
                 var vehicle = new Vehicle
                 {
                     VehicleName = dto.VehicleName,
@@ -138,27 +130,22 @@ namespace YourProject.Controllers
                 };
 
                 _context.Vehicles.Add(vehicle);
-                // بنعمل SaveChanges هنا عشان الـ Database تولد الـ VehicleId 
                 await _context.SaveChangesAsync();
 
-                // 3. ربط المندوب بالمركبة الجديدة (باستخدام الـ ID اللي لسه طالع)
                 var rep = await _context.Employees.FindAsync(dto.RepresentativeId);
                 if (rep != null)
                 {
                     rep.CurrentVehicle = vehicle.VehicleId;
                 }
 
-                // 4. ربط السائق بالمركبة الجديدة
                 var driver = await _context.Employees.FindAsync(dto.DriverId);
                 if (driver != null)
                 {
                     driver.CurrentVehicle = vehicle.VehicleId;
                 }
 
-                // 5. حفظ التغييرات النهائية للموظفين
                 await _context.SaveChangesAsync();
 
-                // 6. تثبيت العملية في قاعدة البيانات
                 await transaction.CommitAsync();
 
                 return Ok(new { message = "تمت الإضافة والربط بنجاح", id = vehicle.VehicleId });

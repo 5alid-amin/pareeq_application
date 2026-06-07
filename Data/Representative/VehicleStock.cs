@@ -1,8 +1,8 @@
-﻿using bareeq.Models.Inventory;
+﻿using bareeq.Data.Inventory;
 using System;
 using System.Collections.Generic;
 
-namespace bareeq.Models.Car;
+namespace bareeq.Data.Representative;
 
 public partial class VehicleStock
 {

@@ -1,8 +1,8 @@
 ﻿using bareeq.DTOs.Inventory;
-using bareeq.Models;
-using bareeq.Models.Inventory;
+using bareeq.Data;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using bareeq.Data.Inventory;
 
 namespace bareeq.Controllers.Inventory
 {
@@ -20,19 +20,19 @@ namespace bareeq.Controllers.Inventory
         [HttpGet]
         public async Task<IActionResult> GetProducts([FromQuery] string? name, [FromQuery] int? categoryId, [FromQuery] string? status)
         {
-            // 1. نجهز الـ Query الأساسية مع الـ Includes
+           
             IQueryable<Product> query = _context.Products
                 .Include(p => p.Category)
                 .Include(p => p.MainStock);
 
-            // 2. تطبيق الفلاتر (IQueryable Logic)
+           
             if (!string.IsNullOrEmpty(name))
                 query = query.Where(p => p.ProductName.Contains(name) || p.Barcode.Contains(name));
 
             if (categoryId.HasValue)
                 query = query.Where(p => p.CategoryId == categoryId);
 
-            // 3. جلب البيانات للذاكرة عشان نحسب الـ Status (لأنه Logic معتمد على مقارنة حقلين)
+           
             var productsList = await query.ToListAsync();
 
             var result = productsList.Select(p => new ProductResponseDto
@@ -48,11 +48,11 @@ namespace bareeq.Controllers.Inventory
                 Status = (p.MainStock?.CurrentQuantity <= p.MinThresholdMainStock) ? "منخفض" : "جيد"
             }).AsQueryable();
 
-            // 4. فلترة الـ Status بعد الحساب
+      
             if (!string.IsNullOrEmpty(status))
                 result = result.Where(r => r.Status == status);
 
-            // 5. حساب الإحصائيات (Summary)
+           
             var summary = new InventorySummaryDto
             {
                 TotalProducts = productsList.Count,
@@ -69,7 +69,7 @@ namespace bareeq.Controllers.Inventory
             using var transaction = await _context.Database.BeginTransactionAsync();
             try
             {
-                // 1. إضافة المنتج
+               
                 var product = new Product
                 {
                     ProductName = dto.ProductName,
@@ -83,7 +83,7 @@ namespace bareeq.Controllers.Inventory
                 _context.Products.Add(product);
                 await _context.SaveChangesAsync();
 
-                // 2. إضافة رصيد في الـ MainStock
+              
                 var mainStock = new MainStock
                 {
                     ProductId = product.ProductId,
@@ -92,7 +92,7 @@ namespace bareeq.Controllers.Inventory
                 };
                 _context.MainStocks.Add(mainStock);
 
-                // 3. تسجيل أول حركة مخزنية (InventoryTransaction)
+             
                 if(dto.InitialQuantity > 0)
                 {
                     var invTransaction = new InventoryTransaction

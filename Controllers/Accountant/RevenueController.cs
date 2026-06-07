@@ -1,6 +1,6 @@
 ﻿using bareeq.DTOs.Accountant;
-using bareeq.Models;
-using bareeq.Models.Accountant;
+using bareeq.Data;
+using bareeq.Data.Accountant;
 //  using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -48,7 +48,7 @@ namespace bareeq_test.Controllers.Accountant
             var totalAmount = await query.SumAsync(e => e.Amount);
             var totalRecords = await query.CountAsync();
 
-            //DTO result setting
+   
             var results = await query
                 .OrderByDescending(e => e.Date)
                 .Skip((pageNumber - 1) * pageSize)
@@ -133,11 +133,13 @@ namespace bareeq_test.Controllers.Accountant
         public async Task<IActionResult> GetLookupData()
         {
             var employees = await _context.Employees
+                .Where(e => e.JobTitle == "مندوب")
                 .Select(e => new { e.EmployeeId, e.FullName })
                 .ToListAsync();
 
             var vehicles = await _context.Vehicles
-                .Select(v => new { v.VehicleId, v.PlateNumber })
+                .Where(ahmed => ahmed.Status == "نشطة")
+                .Select(v => new { v.VehicleId, v.VehicleName })
                 .ToListAsync();
 
             return Ok(new { employees, vehicles });

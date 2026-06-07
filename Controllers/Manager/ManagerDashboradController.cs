@@ -1,5 +1,5 @@
 ﻿using bareeq.DTOs.Manager;
-using bareeq.Models;
+using bareeq.Data;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -24,7 +24,6 @@ namespace bareeq.Controllers.Manager
             var invoices = await _context.Invoices
      .Where(i => i.InvoiceDate >= startDate)
      .Select(i => new {
-         // نضمن إننا بنتعامل مع الـ Null هنا قبل ما الداتا تخرج من الـ SQL
          TotalAmount = i.TotalAmount ?? 0m,
          Items = i.InvoiceItems.Select(ii => new {
              ii.Quantity,
@@ -35,7 +34,6 @@ namespace bareeq.Controllers.Manager
      .AsNoTracking()
      .ToListAsync();
 
-            // نعدل الحسابات تحتها لتناسب الشكل الجديد
             var totalSales = invoices.Sum(i => i.TotalAmount);
             var netProfit = invoices.SelectMany(i => i.Items)
                                     .Sum(ii => (ii.UnitPrice - ii.PurchasePrice) * ii.Quantity);
@@ -47,7 +45,7 @@ namespace bareeq.Controllers.Manager
                 TotalSales = totalSales,
                 NetProfit = netProfit,
                 StatusDistribution = await _context.Vehicles
-                .Select(v => new { Status = v.Status ?? "غير محدد" }) // اسحب الحالة الأول مع معالجة الـ Null
+                .Select(v => new { Status = v.Status ?? "غير محدد" })
                 .GroupBy(v => v.Status)
                 .Select(g => new StatusCountDto
                 {
@@ -64,7 +62,6 @@ namespace bareeq.Controllers.Manager
         {
             var startDate = mode == "daily" ? DateTime.Today.AddDays(-6) : new DateTime(DateTime.Today.Year, 1, 1);
 
-            // سحب البيانات المطلوبة فقط للرسم البياني لتجنب مشاكل الـ Null Mapping
             var invoicesData = await _context.Invoices
                 .Where(i => i.InvoiceDate >= startDate)
                 .Select(i => new
@@ -76,7 +73,6 @@ namespace bareeq.Controllers.Manager
                 .AsNoTracking()
                 .ToListAsync();
 
-            // التجميع والتحويل لـ DTO في الـ Memory
             var groupedData = invoicesData
                 .GroupBy(i => mode == "daily" ? i.Date?.ToString("dddd") : i.Date?.ToString("MMMM"))
                 .Select(g => new ChartDataDto
@@ -92,12 +88,11 @@ namespace bareeq.Controllers.Manager
         public async Task<ActionResult<IEnumerable<TopVanDto>>> GetTopVans([FromQuery] int count = 4)
         {
             var topVans = await _context.Vehicles
-                .AsNoTracking() // الأفضل تحطها في الأول عشان تحسن الأداء في الاستعلام
+                .AsNoTracking() 
                 .Select(v => new TopVanDto
                 {
                     VehicleId = v.VehicleId,
                     VehicleName = v.VehicleName,
-                    // التعديل هنا: بنفلتر الموظفين الأول ونجيب اللي وظيفته مندوب
                     DriverName = v.Employees
                         .Where(e => e.JobTitle == "مندوب")
                         .Select(e => e.FullName)
@@ -106,9 +101,9 @@ namespace bareeq.Controllers.Manager
                     TotalSales = v.Invoices.Sum(i => i.TotalAmount ?? 0),
                     TripsCount = v.Invoices.Count(),
 
-                    // حساب الكفاءة: لو عايز تحسبها مثلاً مبيعات لكل رحلة
+                   
                     Efficiency = v.Invoices.Any()
-                        ? (int)((v.Invoices.Sum(i => i.TotalAmount ?? 0) / (v.Invoices.Count() * 1000)) * 100) // مثال: نسبة مئوية من تارجت 1000 لكل رحلة
+                        ? (int)((v.Invoices.Sum(i => i.TotalAmount ?? 0) / (v.Invoices.Count() * 1000)) * 100)
                         : 0
                 })
                 .OrderByDescending(v => v.TotalSales)
